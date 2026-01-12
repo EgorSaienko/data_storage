@@ -1,0 +1,38 @@
+erDiagram
+    TRAVEL_PLANS {
+        int id PK
+        string title
+        text description
+        decimal budget
+        int version
+        timestamp created_at
+        timestamp updated_at
+    }
+    
+    LOCATIONS {
+        int id PK
+        int travel_plan_id FK
+        string name
+        text description
+        decimal budget
+        text notes
+        int order
+        timestamp created_at
+        timestamp updated_at
+    }
+    
+    TRAVEL_PLANS ||--o{ LOCATIONS : "has"
+    
+    note right of TRAVEL_PLANS
+        version використовується для
+        optimistic locking
+    end note
+    
+    note right of LOCATIONS
+        Унікальне обмеження:
+        (travel_plan_id, order)
+        order автоматично призначається
+        при створенні
+    end note
+
+
