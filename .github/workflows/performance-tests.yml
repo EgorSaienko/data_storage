@@ -1,0 +1,121 @@
+name: Performance Tests with k6
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    # Запускати щоночі о 2:00 UTC
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+jobs:
+  performance-test:
+    runs-on: ubuntu-latest
+    
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: traveler
+          POSTGRES_PASSWORD: traveler123
+          POSTGRES_DB: travelerdb
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '18'
+
+    - name: Install k6
+      run: |
+        sudo gpg -k
+        sudo gpg --no-default-keyring --keyring /usr/share/keyrings/k6-archive-keyring.gpg --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys C5AD17C747E3415A3642D57D77C6C491D6AC1D69
+        echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
+        sudo apt-get update
+        sudo apt-get install k6
+
+    - name: Setup TravelerAPI
+      run: |
+        # Тут додайте команди для запуску вашого API
+        # Наприклад:
+        # cd ../path-to-traveler-api
+        # npm install
+        # npm run migrate
+        # npm run start &
+        # sleep 10
+        echo "Setup your TravelerAPI here"
+
+    - name: Run Smoke Test
+      run: |
+        k6 run tests/smoke-test.js --out json=reports/smoke-test-results.json
+
+    - name: Run Load Test
+      if: success()
+      run: |
+        k6 run tests/crud-load-test.js --out json=reports/load-test-results.json
+
+    - name: Upload test results
+      uses: actions/upload-artifact@v3
+      if: always()
+      with:
+        name: k6-test-results
+        path: reports/
+
+    - name: Comment PR with results
+      if: github.event_name == 'pull_request'
+      uses: actions/github-script@v6
+      with:
+        script: |
+          const fs = require('fs');
+          
+          // Читаємо результати тестів
+          let smokeResults = 'Smoke test failed';
+          let loadResults = 'Load test not run';
+          
+          try {
+            if (fs.existsSync('reports/smoke-test-results.json')) {
+              // Тут можна парсити JSON і формувати красивий звіт
+              smokeResults = 'Smoke test passed ✅';
+            }
+            if (fs.existsSync('reports/load-test-results.json')) {
+              loadResults = 'Load test passed ✅';
+            }
+          } catch (error) {
+            console.error('Error reading results:', error);
+          }
+          
+          const comment = `## Performance Test Results
+          
+          ### Smoke Test
+          ${smokeResults}
+          
+          ### Load Test
+          ${loadResults}
+          
+          View full results in the [Actions artifacts](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}).`;
+          
+          github.rest.issues.createComment({
+            issue_number: context.issue.number,
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            body: comment
+          });
+
+    - name: Performance regression check
+      if: github.event_name == 'pull_request'
+      run: |
+        # Тут можна додати скрипт для порівняння результатів з baseline
+        echo "Checking for performance regressions..."
+        # Приклад: порівняти p95 response time з попередніми результатами
