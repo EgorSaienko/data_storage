@@ -1,0 +1,128 @@
+{
+  "shards": {
+    "0": {
+      "host": "postgres_00",
+      "port": 5432,
+      "database": "db_0",
+      "description": "Shard 0 (hex: 0)"
+    },
+    "1": {
+      "host": "postgres_00",
+      "port": 5432,
+      "database": "db_1",
+      "description": "Shard 1 (hex: 1)"
+    },
+    "2": {
+      "host": "postgres_00",
+      "port": 5432,
+      "database": "db_2",
+      "description": "Shard 2 (hex: 2)"
+    },
+    "3": {
+      "host": "postgres_00",
+      "port": 5432,
+      "database": "db_3",
+      "description": "Shard 3 (hex: 3)"
+    },
+    "4": {
+      "host": "postgres_01",
+      "port": 5432,
+      "database": "db_4",
+      "description": "Shard 4 (hex: 4)"
+    },
+    "5": {
+      "host": "postgres_01",
+      "port": 5432,
+      "database": "db_5",
+      "description": "Shard 5 (hex: 5)"
+    },
+    "6": {
+      "host": "postgres_01",
+      "port": 5432,
+      "database": "db_6",
+      "description": "Shard 6 (hex: 6)"
+    },
+    "7": {
+      "host": "postgres_01",
+      "port": 5432,
+      "database": "db_7",
+      "description": "Shard 7 (hex: 7)"
+    },
+    "8": {
+      "host": "postgres_02",
+      "port": 5432,
+      "database": "db_8",
+      "description": "Shard 8 (hex: 8)"
+    },
+    "9": {
+      "host": "postgres_02",
+      "port": 5432,
+      "database": "db_9",
+      "description": "Shard 9 (hex: 9)"
+    },
+    "a": {
+      "host": "postgres_02",
+      "port": 5432,
+      "database": "db_a",
+      "description": "Shard 10 (hex: a)"
+    },
+    "b": {
+      "host": "postgres_02",
+      "port": 5432,
+      "database": "db_b",
+      "description": "Shard 11 (hex: b)"
+    },
+    "c": {
+      "host": "postgres_03",
+      "port": 5432,
+      "database": "db_c",
+      "description": "Shard 12 (hex: c)"
+    },
+    "d": {
+      "host": "postgres_03",
+      "port": 5432,
+      "database": "db_d",
+      "description": "Shard 13 (hex: d)"
+    },
+    "e": {
+      "host": "postgres_03",
+      "port": 5432,
+      "database": "db_e",
+      "description": "Shard 14 (hex: e)"
+    },
+    "f": {
+      "host": "postgres_03",
+      "port": 5432,
+      "database": "db_f",
+      "description": "Shard 15 (hex: f)"
+    }
+  },
+  "nodes": {
+    "postgres_00": {
+      "host": "postgres_00",
+      "port": 5432,
+      "external_port": 5432,
+      "databases": ["db_0", "db_1", "db_2", "db_3"]
+    },
+    "postgres_01": {
+      "host": "postgres_01",
+      "port": 5432,
+      "external_port": 5433,
+      "databases": ["db_4", "db_5", "db_6", "db_7"]
+    },
+    "postgres_02": {
+      "host": "postgres_02",
+      "port": 5432,
+      "external_port": 5434,
+      "databases": ["db_8", "db_9", "db_a", "db_b"]
+    },
+    "postgres_03": {
+      "host": "postgres_03",
+      "port": 5432,
+      "external_port": 5435,
+      "databases": ["db_c", "db_d", "db_e", "db_f"]
+    }
+  },
+  "version": 1,
+  "total_shards": 16
+}

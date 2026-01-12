@@ -1,0 +1,163 @@
+name: travel_planner_sharding
+
+services:
+  # ============================================================================
+  # PostgreSQL Node 00 (contains db_0, db_1, db_2, db_3)
+  # ============================================================================
+  postgres_00:
+    image: postgres:16-alpine
+    container_name: travel_planner_shard_00
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-travel}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-travel_secret}
+      POSTGRES_MULTIPLE_DATABASES: db_0,db_1,db_2,db_3
+    volumes:
+      - postgres_00_data:/var/lib/postgresql/data
+      - ./db/sharding/init-multiple-dbs.sh:/docker-entrypoint-initdb.d/01-init-multiple-dbs.sh:ro
+      - ./db/sharding/schema.sql:/docker-entrypoint-initdb.d/02-schema.sql:ro
+    ports:
+      - "5432:5432"
+    networks:
+      - sharding_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-travel}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ============================================================================
+  # PostgreSQL Node 01 (contains db_4, db_5, db_6, db_7)
+  # ============================================================================
+  postgres_01:
+    image: postgres:16-alpine
+    container_name: travel_planner_shard_01
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-travel}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-travel_secret}
+      POSTGRES_MULTIPLE_DATABASES: db_4,db_5,db_6,db_7
+    volumes:
+      - postgres_01_data:/var/lib/postgresql/data
+      - ./db/sharding/init-multiple-dbs.sh:/docker-entrypoint-initdb.d/01-init-multiple-dbs.sh:ro
+      - ./db/sharding/schema.sql:/docker-entrypoint-initdb.d/02-schema.sql:ro
+    ports:
+      - "5433:5432"
+    networks:
+      - sharding_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-travel}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ============================================================================
+  # PostgreSQL Node 02 (contains db_8, db_9, db_a, db_b)
+  # ============================================================================
+  postgres_02:
+    image: postgres:16-alpine
+    container_name: travel_planner_shard_02
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-travel}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-travel_secret}
+      POSTGRES_MULTIPLE_DATABASES: db_8,db_9,db_a,db_b
+    volumes:
+      - postgres_02_data:/var/lib/postgresql/data
+      - ./db/sharding/init-multiple-dbs.sh:/docker-entrypoint-initdb.d/01-init-multiple-dbs.sh:ro
+      - ./db/sharding/schema.sql:/docker-entrypoint-initdb.d/02-schema.sql:ro
+    ports:
+      - "5434:5432"
+    networks:
+      - sharding_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-travel}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ============================================================================
+  # PostgreSQL Node 03 (contains db_c, db_d, db_e, db_f)
+  # ============================================================================
+  postgres_03:
+    image: postgres:16-alpine
+    container_name: travel_planner_shard_03
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-travel}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-travel_secret}
+      POSTGRES_MULTIPLE_DATABASES: db_c,db_d,db_e,db_f
+    volumes:
+      - postgres_03_data:/var/lib/postgresql/data
+      - ./db/sharding/init-multiple-dbs.sh:/docker-entrypoint-initdb.d/01-init-multiple-dbs.sh:ro
+      - ./db/sharding/schema.sql:/docker-entrypoint-initdb.d/02-schema.sql:ro
+    ports:
+      - "5435:5432"
+    networks:
+      - sharding_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-travel}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ============================================================================
+  # API Service (Sharding-aware)
+  # ============================================================================
+  api:
+    build:
+      context: ./api-source
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: travel_planner_sharding_api
+    restart: unless-stopped
+    environment:
+      SHARDING_ENABLED: "true"
+      MAPPING_FILE: "/app/config/mapping.json"
+      DB_USER: ${DB_USER:-travel}
+      DB_PASSWORD: ${DB_PASSWORD:-travel_secret}
+      HOST: "0.0.0.0"
+      PORT: "4567"
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - "${APP_PORT:-4567}:4567"
+    depends_on:
+      postgres_00:
+        condition: service_healthy
+      postgres_01:
+        condition: service_healthy
+      postgres_02:
+        condition: service_healthy
+      postgres_03:
+        condition: service_healthy
+    networks:
+      - sharding_network
+    volumes:
+      - ./config/mapping.json:/app/config/mapping.json:ro
+      - api_logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4567/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  postgres_00_data:
+    driver: local
+  postgres_01_data:
+    driver: local
+  postgres_02_data:
+    driver: local
+  postgres_03_data:
+    driver: local
+  api_logs:
+    driver: local
+
+networks:
+  sharding_network:
+    driver: bridge

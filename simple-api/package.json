@@ -1,0 +1,14 @@
+{
+  "name": "simple-travel-api",
+  "version": "1.0.0",
+  "description": "Simple Travel Planner API for k6 testing",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "uuid": "^9.0.0"
+  }
+}
